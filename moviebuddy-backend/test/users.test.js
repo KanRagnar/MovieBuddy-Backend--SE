@@ -3,6 +3,8 @@ import test from 'ava';
 import got from 'got';
 import app from '../app.js';
 
+const it = test.serial;
+
 let server;
 let client;
 
@@ -24,8 +26,9 @@ test.after.always(async () => {
   }
 });
 
-test.serial('GET /user returns list without exposing password', async (t) => {
+it('GET /user returns list without exposing password', async (t) => {
   const res = await client.get('user');
+
   t.is(res.statusCode, 200);
   t.true(res.body.success);
   t.true(Array.isArray(res.body.data));
@@ -33,7 +36,7 @@ test.serial('GET /user returns list without exposing password', async (t) => {
   t.is(res.body.data[0].password, undefined);
 });
 
-test.serial('GET /user/:userId returns user or 400/404', async (t) => {
+it('GET /user/:userId returns user or 400/404', async (t) => {
   const okRes = await client.get('user/1');
   t.is(okRes.statusCode, 200);
   t.is(okRes.body.data.id, 1);
@@ -45,7 +48,7 @@ test.serial('GET /user/:userId returns user or 400/404', async (t) => {
   t.is(badIdRes.statusCode, 400);
 });
 
-test.serial('GET /user/login and GET /user/logout cover success, 400, and 401', async (t) => {
+it('GET /user/login and GET /user/logout cover success, 400, and 401', async (t) => {
   const missingCreds = await client.get('user/login');
   t.is(missingCreds.statusCode, 400);
 
@@ -65,11 +68,19 @@ test.serial('GET /user/login and GET /user/logout cover success, 400, and 401', 
   t.deepEqual(logout.body.data, { loggedOut: true });
 });
 
-test.serial('POST /user creates user, rejects invalid payload, and rejects duplicate userId with 409', async (t) => {
+it('POST /user creates user with defaults or full payload, rejects invalid or duplicate userId', async (t) => {
   const invalidAge = await client.post('user', {
     json: { userId: 'minor_user', name: 'Minor', age: 16 }
   });
   t.is(invalidAge.statusCode, 400);
+
+  const minimalCreated = await client.post('user', {
+    json: { userId: 'minimal_member', name: 'Minimal Member', age: 21 }
+  });
+  t.is(minimalCreated.statusCode, 201);
+  t.is(minimalCreated.body.data.userId, 'minimal_member');
+  t.true(Array.isArray(minimalCreated.body.data.favoriteMovies));
+  t.is(minimalCreated.body.data.favoriteMovies.length, 0);
 
   const created = await client.post('user', {
     json: { userId: 'test_member', name: 'Test Member', age: 24, favoriteMovies: [1] }
@@ -84,12 +95,23 @@ test.serial('POST /user creates user, rejects invalid payload, and rejects dupli
   t.is(duplicate.statusCode, 409);
 });
 
-test.serial('PUT /user/:userId updates profile and handles 404', async (t) => {
+it('PUT /user/:userId updates profile, ignores restricted fields, and handles 404', async (t) => {
+  const beforeUser = await client.get('user/3');
+  const originalId = beforeUser.body.data.id;
+
   const updated = await client.put('user/3', {
-    json: { name: 'Nikos Updated', age: 29, job: 'Senior Analyst' }
+    json: {
+      id: 999,
+      password: 'hackedpassword',
+      name: 'Nikos Updated',
+      age: 29,
+      job: 'Senior Analyst'
+    }
   });
   t.is(updated.statusCode, 200);
+  t.is(updated.body.data.id, originalId);
   t.is(updated.body.data.name, 'Nikos Updated');
+  t.is(updated.body.data.password, undefined);
 
   const missing = await client.put('user/9999', {
     json: { name: 'Ghost', age: 30 }
@@ -97,7 +119,7 @@ test.serial('PUT /user/:userId updates profile and handles 404', async (t) => {
   t.is(missing.statusCode, 404);
 });
 
-test.serial('PUT /user/:userId/password and /email cover valid and invalid cases', async (t) => {
+it('PUT /user/:userId/password and /email cover valid and invalid cases and login with new password', async (t) => {
   const badPass = await client.put('user/3/password', {
     json: { password: '123' }
   });
@@ -107,6 +129,17 @@ test.serial('PUT /user/:userId/password and /email cover valid and invalid cases
     json: { password: 'newpassword123' }
   });
   t.is(okPass.statusCode, 200);
+
+  const userRes = await client.get('user/3');
+  if (userRes.statusCode === 200 && userRes.body.data?.username) {
+    const loginWithNewPass = await client.get('user/login', {
+      searchParams: {
+        username: userRes.body.data.username,
+        password: 'newpassword123'
+      }
+    });
+    t.is(loginWithNewPass.statusCode, 200);
+  }
 
   const badEmail = await client.put('user/3/email', {
     json: { email: 'not-an-email' }
@@ -119,7 +152,7 @@ test.serial('PUT /user/:userId/password and /email cover valid and invalid cases
   t.is(okEmail.statusCode, 200);
 });
 
-test.serial('POST /user/:userId/swipe covers left, right, mutual match, self-swipe, and invalid direction', async (t) => {
+it('POST /user/:userId/swipe covers left, right, mutual match, self-swipe, and invalid direction', async (t) => {
   const badDirection = await client.post('user/1/swipe', {
     json: { targetUserId: 2, direction: 'up' }
   });
@@ -136,7 +169,6 @@ test.serial('POST /user/:userId/swipe covers left, right, mutual match, self-swi
   t.is(leftSwipe.statusCode, 200);
   t.is(leftSwipe.body.data.matched, false);
 
-  // User 1 already liked User 2 in mockUsers; User 2 likes User 1 -> mutual match
   const matchSwipe = await client.post('user/2/swipe', {
     json: { targetUserId: 1, direction: 'right' }
   });
@@ -144,7 +176,7 @@ test.serial('POST /user/:userId/swipe covers left, right, mutual match, self-swi
   t.is(matchSwipe.body.data.matched, true);
 });
 
-test.serial('DELETE /user/:userId deletes existing user and returns 404 for missing', async (t) => {
+it('DELETE /user/:userId deletes existing user and returns 404 for missing', async (t) => {
   const created = await client.post('user', {
     json: { userId: 'temp_delete_user', name: 'Temp User', age: 22 }
   });
