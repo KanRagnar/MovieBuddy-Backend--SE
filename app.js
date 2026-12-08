@@ -16,7 +16,13 @@ const allowedOrigins = (process.env.CORS_ORIGINS || '')
 // Core middleware
 app.use(helmet());
 app.use(cors({
-  origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin))
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.length === 0 && process.env.NODE_ENV !== 'production') {
+      return callback(null, true);
+    }
+    return callback(null, allowedOrigins.includes(origin));
+  }
 }));
 app.use(requestLogger);
 app.use(express.json({ limit: '1mb' }));

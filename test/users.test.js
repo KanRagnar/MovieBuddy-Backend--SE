@@ -140,6 +140,12 @@ it('POST /user creates user with defaults or full payload, rejects invalid or du
   t.is(created.body.data.userId, 'test_member');
   t.is(created.body.data.favoriteMovies[0].id, 1);
 
+  const createdLogin = await client.post('user/login', {
+    json: { username: 'test_member', password: 'test-member-pass' }
+  });
+  t.is(createdLogin.statusCode, 200);
+  t.truthy(createdLogin.body.data.token);
+
   const duplicate = await client.post('user', {
     json: { userId: 'test_member', name: 'Test Member 2', age: 25, password: 'test-member-pass' }
   });

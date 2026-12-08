@@ -53,6 +53,7 @@ export const mockUsers = [
   {
     id: 1,
     userId: 'sampleuser',
+    password: 'samplepassword',
     name: 'Alex Papadopoulos',
     age: 26,
     email: 'alex@moviebuddy.gr',

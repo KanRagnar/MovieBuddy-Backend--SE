@@ -2,7 +2,6 @@ import got from 'got';
 import { updateUserPassword } from '../services/userService.js';
 
 export const createAuthenticatedTestClient = async (app) => {
-  await updateUserPassword(1, 'samplepassword');
   await updateUserPassword(2, 'eleni-pass-123');
   await updateUserPassword(3, 'nikos-pass-123');
   const server = await new Promise((resolve) => {
