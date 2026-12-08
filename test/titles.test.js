@@ -1,4 +1,3 @@
-import http from 'node:http';
 import test from 'ava';
 import got from 'got';
 import app from '../app.js';
@@ -9,8 +8,9 @@ let server;
 let client;
 
 test.before(async () => {
-  server = http.createServer(app);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => {
+    server = app.listen(0, '127.0.0.1', resolve);
+  });
   const { port } = server.address();
 
   client = got.extend({
