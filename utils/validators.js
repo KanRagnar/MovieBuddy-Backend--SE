@@ -28,3 +28,15 @@ export const parseId = (rawId, fieldName = 'id') => {
   }
   return parsed;
 };
+
+export const assertOwner = (resourceUserId, currentUserId) => {
+  if (resourceUserId !== currentUserId) {
+    throw new AppError('You are not authorized to access this resource', 403);
+  }
+};
+
+export const assertParticipant = (participants, currentUserId) => {
+  if (!participants.includes(currentUserId)) {
+    throw new AppError('You are not authorized to access this resource', 403);
+  }
+};

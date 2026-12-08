@@ -1,24 +1,16 @@
 import test from 'ava';
-import got from 'got';
 import app from '../app.js';
+import { createAuthenticatedTestClient } from './helpers.js';
 
 // Χρησιμοποιούμε test.serial ώστε τα tests να τρέχουν με σειρά και να μην συγκρούονται στα mock δεδομένα
 const it = test.serial;
 
 let server;
 let client;
+let authenticate;
 
 test.before(async () => {
-  await new Promise((resolve) => {
-    server = app.listen(0, '127.0.0.1', resolve);
-  });
-  const { port } = server.address();
-
-  client = got.extend({
-    prefixUrl: `http://127.0.0.1:${port}`,
-    throwHttpErrors: false,
-    responseType: 'json'
-  });
+  ({ server, client, authenticate } = await createAuthenticatedTestClient(app));
 });
 
 test.after.always(async () => {
@@ -69,10 +61,27 @@ it('POST /title/:titleId/Review validates payload and creates a review', async (
 
   // Έγκυρη δημιουργία κριτικής -> 200 ή 201 (ανάλογα με τον controller σου)
   const created = await client.post('title/1/Review', {
-    json: { comment: 'Really enjoyed the pacing and acting', rate: 9 }
+    json: { comment: 'Really enjoyed the pacing and acting', rate: 9, userId: 2 }
   });
   t.true([200, 201].includes(created.statusCode));
   t.true(created.body.success);
+  t.is(created.body.data.userId, 1);
+
+  const reviewId = created.body.data.id;
+  const otherUser = await authenticate('eleni_k', 'eleni-pass-123');
+  const forbiddenUpdate = await otherUser.client.put(`review/${reviewId}`, {
+    json: { comment: 'Not my review', rate: 1 }
+  });
+  t.is(forbiddenUpdate.statusCode, 403);
+
+  const updated = await client.put(`review/${reviewId}`, {
+    json: { comment: 'Updated my review', rate: 8 }
+  });
+  t.is(updated.statusCode, 200);
+  t.is(updated.body.data.comment, 'Updated my review');
+
+  const deleted = await client.delete(`review/${reviewId}`);
+  t.is(deleted.statusCode, 200);
 });
 
 it('PUT /review/:reviewId and DELETE /review/:reviewId handle valid and invalid/missing cases', async (t) => {

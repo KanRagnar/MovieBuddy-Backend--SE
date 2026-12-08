@@ -1,7 +1,7 @@
 import * as reviewService from '../services/reviewService.js';
 import { sendSuccess } from '../utils/responses.js';
 import { asyncHandler } from '../utils/helpers.js';
-import { parseId } from '../utils/validators.js';
+import { assertOwner, parseId } from '../utils/validators.js';
 
 /**
  * GET /review - Retrieve all reviews (supports optional ?titleId=).
@@ -17,7 +17,10 @@ export const getReviews = asyncHandler(async (req, res) => {
  */
 export const addReviewToTitle = asyncHandler(async (req, res) => {
   const titleId = parseId(req.params.titleId, 'titleId');
-  const review = await reviewService.createReviewForTitle(titleId, req.body);
+  const review = await reviewService.createReviewForTitle(titleId, {
+    ...req.body,
+    userId: req.currentUser.id
+  });
   return sendSuccess(res, 201, review, 'Review successfully submitted');
 });
 
@@ -35,6 +38,8 @@ export const getReviewById = asyncHandler(async (req, res) => {
  */
 export const updateReview = asyncHandler(async (req, res) => {
   const reviewId = parseId(req.params.reviewId, 'reviewId');
+  const existing = await reviewService.getReviewById(reviewId);
+  assertOwner(existing.userId, req.currentUser.id);
   const updated = await reviewService.updateReviewById(reviewId, req.body);
   return sendSuccess(res, 200, updated, 'Review successfully updated');
 });
@@ -44,6 +49,8 @@ export const updateReview = asyncHandler(async (req, res) => {
  */
 export const deleteReview = asyncHandler(async (req, res) => {
   const reviewId = parseId(req.params.reviewId, 'reviewId');
+  const existing = await reviewService.getReviewById(reviewId);
+  assertOwner(existing.userId, req.currentUser.id);
   await reviewService.deleteReviewById(reviewId);
   return sendSuccess(res, 200, { id: reviewId }, 'Review successfully deleted');
 });

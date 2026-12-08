@@ -1,6 +1,6 @@
 import test from 'ava';
-import got from 'got';
 import app from '../app.js';
+import { createAuthenticatedTestClient } from './helpers.js';
 
 const it = test.serial;
 
@@ -8,16 +8,7 @@ let server;
 let client;
 
 test.before(async () => {
-  await new Promise((resolve) => {
-    server = app.listen(0, '127.0.0.1', resolve);
-  });
-  const { port } = server.address();
-
-  client = got.extend({
-    prefixUrl: `http://127.0.0.1:${port}`,
-    throwHttpErrors: false,
-    responseType: 'json'
-  });
+  ({ server, client } = await createAuthenticatedTestClient(app));
 });
 
 test.after.always(async () => {
@@ -47,6 +38,12 @@ it('GET /title/search filters titles by query and handles empty/missing query', 
 
   const noQueryRes = await client.get('title/search');
   t.true([200, 400].includes(noQueryRes.statusCode));
+
+  const literalRegexRes = await client.get('title/search', {
+    searchParams: { query: '.*' }
+  });
+  t.is(literalRegexRes.statusCode, 200);
+  t.deepEqual(literalRegexRes.body.data, []);
 });
 
 it('GET /title/:titleId returns title for valid id and 400/404 otherwise', async (t) => {
@@ -86,10 +83,11 @@ it('POST and DELETE /title/:titleId/AddToFavorites handle valid, duplicate, inva
   // Τώρα η προσθήκη στα αγαπημένα πρέπει να πετύχει (200 ή 201)
   const addOk = await client.post('title/1/AddToFavorites', {
     headers: { 'x-user-id': '1' },
-    json: { userId: 1 }
+    json: { userId: 3 }
   });
   t.true([200, 201].includes(addOk.statusCode));
   t.true(addOk.body.success);
+  t.is(addOk.body.data.userId, 1);
 
   // Δεύτερη ίδια προσθήκη ενώ είναι ήδη στα αγαπημένα -> 400
   const duplicateFav = await client.post('title/1/AddToFavorites', {

@@ -13,11 +13,37 @@ const textsStore = [...mockTexts];
  * @returns {Promise<Object>} Created text message.
  */
 export const createText = async (textData) => {
-  const senderId = typeof textData.sender === 'object' ? textData.sender.userId : textData.sender;
-  const receiverId = typeof textData.receiver === 'object' ? textData.receiver.userId : textData.receiver;
+  const senderId = typeof textData.sender === 'object' && textData.sender !== null
+    ? textData.sender.userId
+    : textData.sender;
+  const rawReceiverId = typeof textData.receiver === 'object' && textData.receiver !== null
+    ? textData.receiver.userId
+    : textData.receiver;
 
-  if (!senderId || !receiverId) {
+  if (typeof senderId !== 'string' || senderId.trim() === '' ||
+      typeof rawReceiverId !== 'string' || rawReceiverId.trim() === '') {
     throw new AppError('Both sender and receiver are required', 400);
+  }
+  const receiverId = rawReceiverId.trim();
+  if (typeof textData.script !== 'string' || textData.script.trim() === '' || textData.script.length > 2000) {
+    throw new AppError('Message script must contain 1 to 2000 characters', 400);
+  }
+
+  let sender;
+  let receiver;
+  if (getDbStatus()) {
+    [sender, receiver] = await Promise.all([
+      User.findOne({ userId: senderId }).lean(),
+      User.findOne({ userId: receiverId }).lean()
+    ]);
+  } else {
+    sender = mockUsers.find((user) => user.userId === senderId);
+    receiver = mockUsers.find((user) => user.userId === receiverId);
+  }
+  if (!sender) throw new AppError(`User '${senderId}' not found`, 404);
+  if (!receiver) throw new AppError(`User '${receiverId}' not found`, 404);
+  if (!sender.matchedUsers?.includes(receiver.id) || !receiver.matchedUsers?.includes(sender.id)) {
+    throw new AppError('Messages can only be sent between matched users', 403);
   }
 
   const dateStr = textData.date || new Date().toISOString().split('T')[0];

@@ -1,23 +1,16 @@
 import test from 'ava';
-import got from 'got';
 import app from '../app.js';
+import { createAuthenticatedTestClient } from './helpers.js';
 
 const it = test.serial;
 
 let server;
 let client;
+let authenticate;
+let unauthenticatedClient;
 
 test.before(async () => {
-  await new Promise((resolve) => {
-    server = app.listen(0, '127.0.0.1', resolve);
-  });
-  const { port } = server.address();
-
-  client = got.extend({
-    prefixUrl: `http://127.0.0.1:${port}`,
-    throwHttpErrors: false,
-    responseType: 'json'
-  });
+  ({ server, client, authenticate, unauthenticatedClient } = await createAuthenticatedTestClient(app));
 });
 
 test.after.always(async () => {
@@ -34,6 +27,50 @@ it('GET /user returns list without exposing password', async (t) => {
   t.true(Array.isArray(res.body.data));
   t.true(res.body.data.length >= 3);
   t.is(res.body.data[0].password, undefined);
+  t.is(res.body.data[0].passwordHash, undefined);
+});
+
+it('rejects unauthenticated, forged, and cross-user account access', async (t) => {
+  const noToken = await unauthenticatedClient.get('user');
+  t.is(noToken.statusCode, 401);
+
+  const spoofedUser = await unauthenticatedClient.get('user', {
+    headers: { 'x-user-id': '1' }
+  });
+  t.is(spoofedUser.statusCode, 401);
+
+  const forgedToken = await unauthenticatedClient.get('user', {
+    headers: { authorization: 'Bearer not-a-real-token' }
+  });
+  t.is(forgedToken.statusCode, 401);
+
+  const forbiddenUpdate = await client.put('user/3', {
+    json: { name: 'Unauthorized Update' }
+  });
+  t.is(forbiddenUpdate.statusCode, 403);
+
+  const legacyLogin = await unauthenticatedClient.get('user/login', {
+    searchParams: { username: 'sampleuser', password: 'samplepassword' }
+  });
+  t.is(legacyLogin.statusCode, 401);
+});
+
+it('does not disclose hidden profiles to other users', async (t) => {
+  const user3 = await authenticate('nikos_m', 'nikos-pass-123');
+  const hideProfile = await user3.client.put('user/3', {
+    json: { isVisible: false }
+  });
+  t.is(hideProfile.statusCode, 200);
+
+  const hiddenProfile = await client.get('user/3');
+  t.is(hiddenProfile.statusCode, 404);
+  const visibleUsers = await client.get('user');
+  t.false(visibleUsers.body.data.some((user) => user.id === 3));
+
+  const restoreProfile = await user3.client.put('user/3', {
+    json: { isVisible: true }
+  });
+  t.is(restoreProfile.statusCode, 200);
 });
 
 it('GET /user/:userId returns user or 400/404', async (t) => {
@@ -48,61 +85,74 @@ it('GET /user/:userId returns user or 400/404', async (t) => {
   t.is(badIdRes.statusCode, 400);
 });
 
-it('GET /user/login and GET /user/logout cover success, 400, and 401', async (t) => {
-  const missingCreds = await client.get('user/login');
+it('POST /user/login and POST /user/logout cover success, 400, and revoked sessions', async (t) => {
+  const missingCreds = await client.post('user/login', { json: {} });
   t.is(missingCreds.statusCode, 400);
 
-  const wrongCreds = await client.get('user/login', {
-    searchParams: { username: 'sampleuser', password: 'wrongpassword' }
+  const wrongCreds = await client.post('user/login', {
+    json: { username: 'sampleuser', password: 'wrongpassword' }
   });
   t.is(wrongCreds.statusCode, 401);
 
-  const okLogin = await client.get('user/login', {
-    searchParams: { username: 'sampleuser', password: 'samplepassword' }
+  const okLogin = await client.post('user/login', {
+    json: { username: 'sampleuser', password: 'samplepassword' }
   });
   t.is(okLogin.statusCode, 200);
   t.truthy(okLogin.body.data.token);
 
-  const logout = await client.get('user/logout');
+  const logout = await client.post('user/logout', {
+    headers: { authorization: `Bearer ${okLogin.body.data.token}` }
+  });
   t.is(logout.statusCode, 200);
   t.deepEqual(logout.body.data, { loggedOut: true });
+
+  const revokedToken = await client.get('user', {
+    headers: { authorization: `Bearer ${okLogin.body.data.token}` }
+  });
+  t.is(revokedToken.statusCode, 401);
 });
 
 it('POST /user creates user with defaults or full payload, rejects invalid or duplicate userId', async (t) => {
   const invalidAge = await client.post('user', {
-    json: { userId: 'minor_user', name: 'Minor', age: 16 }
+    json: { userId: 'minor_user', name: 'Minor', age: 16, password: 'minor-password' }
   });
   t.is(invalidAge.statusCode, 400);
 
   const minimalCreated = await client.post('user', {
-    json: { userId: 'minimal_member', name: 'Minimal Member', age: 21 }
+    json: { userId: 'minimal_member', name: 'Minimal Member', age: 21, password: 'minimal-pass-123' }
   });
   t.is(minimalCreated.statusCode, 201);
   t.is(minimalCreated.body.data.userId, 'minimal_member');
   t.true(Array.isArray(minimalCreated.body.data.favoriteMovies));
   t.is(minimalCreated.body.data.favoriteMovies.length, 0);
+  t.is(minimalCreated.body.data.passwordHash, undefined);
 
   const created = await client.post('user', {
-    json: { userId: 'test_member', name: 'Test Member', age: 24, favoriteMovies: [1] }
+    json: {
+      userId: 'test_member',
+      name: 'Test Member',
+      age: 24,
+      password: 'test-member-pass',
+      favoriteMovies: [1]
+    }
   });
   t.is(created.statusCode, 201);
   t.is(created.body.data.userId, 'test_member');
   t.is(created.body.data.favoriteMovies[0].id, 1);
 
   const duplicate = await client.post('user', {
-    json: { userId: 'test_member', name: 'Test Member 2', age: 25 }
+    json: { userId: 'test_member', name: 'Test Member 2', age: 25, password: 'test-member-pass' }
   });
   t.is(duplicate.statusCode, 409);
 });
 
-it('PUT /user/:userId updates profile, ignores restricted fields, and handles 404', async (t) => {
-  const beforeUser = await client.get('user/3');
+it('PUT /user/:userId updates profile and rejects restricted fields and non-owned users', async (t) => {
+  const user3 = await authenticate('nikos_m', 'nikos-pass-123');
+  const beforeUser = await user3.client.get('user/3');
   const originalId = beforeUser.body.data.id;
 
-  const updated = await client.put('user/3', {
+  const updated = await user3.client.put('user/3', {
     json: {
-      id: 999,
-      password: 'hackedpassword',
       name: 'Nikos Updated',
       age: 29,
       job: 'Senior Analyst'
@@ -113,40 +163,41 @@ it('PUT /user/:userId updates profile, ignores restricted fields, and handles 40
   t.is(updated.body.data.name, 'Nikos Updated');
   t.is(updated.body.data.password, undefined);
 
-  const missing = await client.put('user/9999', {
+  const restricted = await user3.client.put('user/3', {
+    json: { id: 999, password: 'hackedpassword' }
+  });
+  t.is(restricted.statusCode, 400);
+
+  const missing = await user3.client.put('user/9999', {
     json: { name: 'Ghost', age: 30 }
   });
-  t.is(missing.statusCode, 404);
+  t.is(missing.statusCode, 403);
 });
 
 it('PUT /user/:userId/password and /email cover valid and invalid cases and login with new password', async (t) => {
-  const badPass = await client.put('user/3/password', {
-    json: { password: '123' }
+  const user3 = await authenticate('nikos_m', 'nikos-pass-123');
+  const badPass = await user3.client.put('user/3/password', {
+    json: { password: '1234567' }
   });
   t.is(badPass.statusCode, 400);
 
-  const okPass = await client.put('user/3/password', {
+  const okPass = await user3.client.put('user/3/password', {
     json: { password: 'newpassword123' }
   });
   t.is(okPass.statusCode, 200);
 
-  const userRes = await client.get('user/3');
-  if (userRes.statusCode === 200 && userRes.body.data?.username) {
-    const loginWithNewPass = await client.get('user/login', {
-      searchParams: {
-        username: userRes.body.data.username,
-        password: 'newpassword123'
-      }
-    });
-    t.is(loginWithNewPass.statusCode, 200);
-  }
+  const oldToken = await user3.client.get('user/3');
+  t.is(oldToken.statusCode, 401);
+  const loginWithNewPass = await authenticate('nikos_m', 'newpassword123');
+  t.is(loginWithNewPass.response.statusCode, 200);
+  const updatedClient = loginWithNewPass.client;
 
-  const badEmail = await client.put('user/3/email', {
+  const badEmail = await updatedClient.put('user/3/email', {
     json: { email: 'not-an-email' }
   });
   t.is(badEmail.statusCode, 400);
 
-  const okEmail = await client.put('user/3/email', {
+  const okEmail = await updatedClient.put('user/3/email', {
     json: { email: 'nikos.new@moviebuddy.gr' }
   });
   t.is(okEmail.statusCode, 200);
@@ -163,14 +214,14 @@ it('POST /user/:userId/swipe covers left, right, mutual match, self-swipe, and i
   });
   t.is(selfSwipe.statusCode, 400);
 
-  const leftSwipe = await client.post('user/3/swipe', {
-    json: { targetUserId: 1, direction: 'left' }
+  const leftSwipe = await client.post('user/1/swipe', {
+    json: { targetUserId: 3, direction: 'left' }
   });
   t.is(leftSwipe.statusCode, 200);
   t.is(leftSwipe.body.data.matched, false);
 
-  const matchSwipe = await client.post('user/2/swipe', {
-    json: { targetUserId: 1, direction: 'right' }
+  const matchSwipe = await client.post('user/1/swipe', {
+    json: { targetUserId: 2, direction: 'right' }
   });
   t.is(matchSwipe.statusCode, 200);
   t.is(matchSwipe.body.data.matched, true);
@@ -178,13 +229,23 @@ it('POST /user/:userId/swipe covers left, right, mutual match, self-swipe, and i
 
 it('DELETE /user/:userId deletes existing user and returns 404 for missing', async (t) => {
   const created = await client.post('user', {
-    json: { userId: 'temp_delete_user', name: 'Temp User', age: 22 }
+    json: {
+      userId: 'temp_delete_user',
+      name: 'Temp User',
+      age: 22,
+      password: 'temporary-password'
+    }
   });
   const createdId = created.body.data.id;
 
-  const delOk = await client.delete(`user/${createdId}`);
+  const createdLogin = await authenticate('temp_delete_user', 'temporary-password');
+  t.is(createdLogin.response.statusCode, 200);
+  const delOk = await createdLogin.client.delete(`user/${createdId}`);
   t.is(delOk.statusCode, 200);
 
-  const delMissing = await client.delete(`user/${createdId}`);
-  t.is(delMissing.statusCode, 404);
+  const revokedAfterDelete = await createdLogin.client.get(`user/${createdId}`);
+  t.is(revokedAfterDelete.statusCode, 401);
+
+  const confirmedMissing = await client.get(`user/${createdId}`);
+  t.is(confirmedMissing.statusCode, 404);
 });

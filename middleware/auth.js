@@ -1,26 +1,27 @@
 import { AppError } from '../utils/validators.js';
+import { getSession } from '../services/sessionService.js';
 
 /**
- * Basic authentication middleware checking for Bearer token or x-user-id header.
- * Allows public routes while attaching user context when credentials are supplied.
+ * Resolves a bearer token into its authenticated user context.
  * @param {import('express').Request} req - Express request object.
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next callback.
  */
 export const optionalAuth = (req, res, next) => {
   const authHeader = req.headers.authorization;
-  const userIdHeader = req.headers['x-user-id'];
-
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.split(' ')[1];
-    req.currentUser = { token, userId: userIdHeader || 'sampleuser', id: 1 };
-  } else if (userIdHeader) {
-    req.currentUser = { userId: userIdHeader, id: Number(userIdHeader) || 1 };
-  } else {
-    // Default demo user context so frontend/Swagger calls work out-of-the-box
-    req.currentUser = { id: 1, userId: 'sampleuser' };
+  if (!authHeader) return next();
+  if (!authHeader.startsWith('Bearer ') || authHeader.length <= 7) {
+    return next(new AppError('Invalid authentication credentials', 401));
   }
-  next();
+
+  const token = authHeader.slice(7);
+  return getSession(token)
+    .then((session) => {
+      if (!session) throw new AppError('Invalid or expired authentication token', 401);
+      req.currentUser = { ...session, token };
+      next();
+    })
+    .catch(next);
 };
 
 /**
@@ -30,11 +31,8 @@ export const optionalAuth = (req, res, next) => {
  * @param {import('express').NextFunction} next - Express next callback.
  */
 export const requireAuth = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  const userIdHeader = req.headers['x-user-id'];
-
-  if (!authHeader && !userIdHeader) {
+  if (!req.currentUser) {
     return next(new AppError('Unauthorized: Missing authentication credentials', 401));
   }
-  return optionalAuth(req, res, next);
+  return next();
 };
