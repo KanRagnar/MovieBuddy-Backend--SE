@@ -35,6 +35,7 @@ export const validateUserPayload = (req, res, next) => {
       return next(new AppError('Fields userId, name, and age are required', 400));
     }
   }
+  // check if the if statement is should be executed for both POST and PUT requests?
   if (age !== undefined && (Number.isNaN(Number(age)) || Number(age) < 18)) {
     return next(new AppError('Age must be a valid number of at least 18', 400));
   }

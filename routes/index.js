@@ -10,6 +10,8 @@ const router = Router();
 /**
  * Health check endpoint
  */
+
+
 router.get('/health', (req, res) => {
   return sendSuccess(res, 200, { status: 'UP', timestamp: new Date().toISOString() }, 'MovieBuddy API is running');
 });
