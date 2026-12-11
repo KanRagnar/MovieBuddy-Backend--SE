@@ -6,13 +6,46 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+<<<<<<< HEAD
     "dev": "node --watch server.js"
+=======
+    "dev": "node --watch server.js",
+    "test": "c8 ava",
+    "test:watch": "ava --watch",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "ava": {
+    "files": [
+      "test/**/*.test.js"
+    ]
+>>>>>>> main
   },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+<<<<<<< HEAD
     "mongoose": "^8.3.1",
     "morgan": "^1.10.0"
+=======
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "mongoose": "^8.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "ava": "^5.3.1",
+    "c8": "^12.0.0",
+    "eslint": "^10.16.0",
+    "got": "^11.8.3"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.11"
+>>>>>>> main
   }
 }

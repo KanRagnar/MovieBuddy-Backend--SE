@@ -95,7 +95,11 @@ export const updateReviewById = async (reviewId, updateData) => {
           date: updateData.date || new Date().toISOString().split('T')[0]
         }
       },
+<<<<<<< HEAD
       { new: true }
+=======
+      { new: true, runValidators: true }
+>>>>>>> main
     ).lean();
     if (!updated) throw new AppError(`Review with ID ${reviewId} not found`, 404);
     return updated;

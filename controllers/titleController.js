@@ -36,7 +36,11 @@ export const getTitleById = asyncHandler(async (req, res) => {
  */
 export const addToFavorites = asyncHandler(async (req, res) => {
   const titleId = parseId(req.params.titleId, 'titleId');
+<<<<<<< HEAD
   const userId = req.body?.userId ? Number(req.body.userId) : req.currentUser?.id || 1;
+=======
+  const userId = req.currentUser.id;
+>>>>>>> main
   const result = await titleService.addTitleToFavorites(titleId, userId);
   return sendSuccess(res, 200, result, 'Successfully added to favorites');
 });
@@ -46,7 +50,11 @@ export const addToFavorites = asyncHandler(async (req, res) => {
  */
 export const removeFromFavorites = asyncHandler(async (req, res) => {
   const titleId = parseId(req.params.titleId, 'titleId');
+<<<<<<< HEAD
   const userId = req.query?.userId ? Number(req.query.userId) : req.currentUser?.id || 1;
+=======
+  const userId = req.currentUser.id;
+>>>>>>> main
   const result = await titleService.removeTitleFromFavorites(titleId, userId);
   return sendSuccess(res, 200, result, 'Successfully removed from favorites');
 });

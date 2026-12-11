@@ -7,7 +7,12 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     age: { type: Number, required: true, min: 18 },
     email: { type: String, default: '' },
+<<<<<<< HEAD
     password: { type: String, default: 'samplepassword' },
+=======
+    passwordHash: { type: String, select: false },
+    password: { type: String, select: false },
+>>>>>>> main
     favoriteMovies: [{ type: Number }],
     madeIn: { type: String, default: '' },
     job: { type: String, default: '' },
