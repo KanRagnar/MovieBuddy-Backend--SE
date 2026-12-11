@@ -18,7 +18,7 @@ test.after.always(async () => {// Close the server after all tests have run
     await new Promise((resolve) => server.close(resolve));
   }
 });
-//happy path: test/review.test.js, list of reviews
+//happy path:  list of reviews--> 200
 it('GET /review returns reviews list', async (t) => { // Test that GET /review returns a list of reviews
   const res = await client.get('review');
   t.is(res.statusCode, 200);
@@ -26,12 +26,12 @@ it('GET /review returns reviews list', async (t) => { // Test that GET /review r
   t.true(Array.isArray(res.body.data));
 });
 
-//unhappy path: test/review.test.js, invalid reviewId 
+//unhappy path:  invalid reviewId -->400
 it('GET /review/:reviewId validates id and handles 404 for missing review', async (t) => {// Test that GET /review/:reviewId validates the reviewId and handles missing reviews
   const badIdRes = await client.get('review/invalid-id');// Invalid reviewId format-> 400
   t.is(badIdRes.statusCode, 400); 
 
-//unhappy path: test/review.test.js 
+//unhappy path:  non-existent reviewId --> 404
   const missingRes = await client.get('review/999999'); // valid review but Non-existent reviewId -> 404
   t.is(missingRes.statusCode, 404);
 });
@@ -89,7 +89,7 @@ it('POST /title/:titleId/Review validates payload and creates a review', async (
   t.is(deleted.statusCode, 200);
 });
 
-// Unhappy path update and delete review tests invalid reviewId -> 400
+// Unhappy path:update and delete review tests invalid reviewId -> 400
 it('PUT /review/:reviewId and DELETE /review/:reviewId handle valid and invalid/missing cases', async (t) => {
  
   const badUpdateId = await client.put('review/abc', {
@@ -97,13 +97,13 @@ it('PUT /review/:reviewId and DELETE /review/:reviewId handle valid and invalid/
   });
   t.is(badUpdateId.statusCode, 400);
 
-  // update and delete review tests
+  // Unhappy path: update and delete review tests
   const missingUpdate = await client.put('review/999999', {
     json: { comment: 'Updated comment', rate: 7 }
   });
   t.is(missingUpdate.statusCode, 404);
 
-  // Διαγραφή ανύπαρκτης κριτικής -> 404
+  // Unhappy path: Delete non-existent review -> 404
   const missingDelete = await client.delete('review/999999');
   t.is(missingDelete.statusCode, 404);
 });
