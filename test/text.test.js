@@ -17,6 +17,7 @@ test.after.always(async () => {// Close the server after all tests have run
   if (server) await new Promise((resolve) => server.close(resolve));
 });
 
+//unhappy path:send messages while having unauthenticated access --> 401
 it('requires authentication and attributes new messages to the authenticated sender', async (t) => {
   const unauthorized = await unauthenticatedClient.post('text', {
     json: { sender: 'eleni_k', receiver: 'sampleuser', script: 'Spoofed sender' }
@@ -26,6 +27,7 @@ it('requires authentication and attributes new messages to the authenticated sen
   const created = await client.post('text', {
     json: { sender: 'eleni_k', receiver: 'eleni_k', script: '  Hello Eleni!  ' }
   });
+  
   t.is(created.statusCode, 201);
   t.is(created.body.data.sender, 'sampleuser');
   t.is(created.body.data.receiver, 'eleni_k');
@@ -50,6 +52,7 @@ it('requires authentication and attributes new messages to the authenticated sen
   t.is(deleted.statusCode, 200);
 });
 
+//unhappy path:  reject invalid text payloads and unknown recipients
 it('rejects invalid text payloads and unknown recipients', async (t) => {
   const emptyBody = await client.post('text', { json: {} });
   t.is(emptyBody.statusCode, 400);
