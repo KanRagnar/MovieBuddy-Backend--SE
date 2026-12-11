@@ -1,4 +1,3 @@
-import test from 'ava';
 import got from 'got';
 import { updateUserPassword } from '../services/userService.js';
 
