@@ -46,8 +46,6 @@ export const mockTitles = [
     numOfSeasons: 0,
     numOfEpisodes: 0,
     genre: 'Action'
-<<<<<<< HEAD
-=======
   },
   {
     id: 5,
@@ -114,7 +112,6 @@ export const mockTitles = [
     numOfSeasons: 0,
     numOfEpisodes: 0,
     genre: 'Sci-Fi'
->>>>>>> main
   }
 ];
 
@@ -122,17 +119,10 @@ export const mockUsers = [
   {
     id: 1,
     userId: 'sampleuser',
-<<<<<<< HEAD
-    name: 'Alex Papadopoulos',
-    age: 26,
-    email: 'alex@moviebuddy.gr',
-    password: 'samplepassword',
-=======
     password: 'samplepassword',
     name: 'Alex Papadopoulos',
     age: 26,
     email: 'alex@moviebuddy.gr',
->>>>>>> main
     favoriteMovies: [1, 2],
     madeIn: 'Greece',
     job: 'Software Engineer',
@@ -140,13 +130,8 @@ export const mockUsers = [
     education: 'ECE AUTH',
     sex: 'Male',
     isVisible: true,
-<<<<<<< HEAD
-    likedUsers: [2],
-    matchedUsers: [2],
-=======
     likedUsers: [2, 8],
     matchedUsers: [2, 8],
->>>>>>> main
     images: ['https://randomuser.me/api/portraits/men/32.jpg']
   },
   {
@@ -155,10 +140,6 @@ export const mockUsers = [
     name: 'Eleni Konstantinou',
     age: 25,
     email: 'eleni@moviebuddy.gr',
-<<<<<<< HEAD
-    password: 'password123',
-=======
->>>>>>> main
     favoriteMovies: [1, 3],
     madeIn: 'Greece',
     job: 'UX Designer',
@@ -176,10 +157,6 @@ export const mockUsers = [
     name: 'Nikos Makris',
     age: 28,
     email: 'nikos@moviebuddy.gr',
-<<<<<<< HEAD
-    password: 'password123',
-=======
->>>>>>> main
     favoriteMovies: [2, 4],
     madeIn: 'Greece',
     job: 'Data Analyst',
@@ -190,8 +167,6 @@ export const mockUsers = [
     likedUsers: [],
     matchedUsers: [],
     images: ['https://randomuser.me/api/portraits/men/65.jpg']
-<<<<<<< HEAD
-=======
   },
   {
     id: 4,
@@ -282,7 +257,6 @@ export const mockUsers = [
     likedUsers: [1],
     matchedUsers: [1],
     images: ['https://randomuser.me/api/portraits/women/52.jpg']
->>>>>>> main
   }
 ];
 
@@ -319,8 +293,6 @@ export const mockTexts = [
     receiver: 'sampleuser',
     script: 'Hi Alex! Yes, huge fan of Nolan movies. Want to watch a movie this weekend?',
     date: '2026-11-10'
-<<<<<<< HEAD
-=======
   },
   {
     id: 3,
@@ -363,6 +335,5 @@ export const mockTexts = [
     receiver: 'amira_k',
     script: 'Yes, I really enjoyed it. The story stays with you afterwards.',
     date: '2026-11-14'
->>>>>>> main
   }
 ];
