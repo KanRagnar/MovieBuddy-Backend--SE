@@ -13,14 +13,6 @@ const textsStore = [...mockTexts];
  * @returns {Promise<Object>} Created text message.
  */
 export const createText = async (textData) => {
-<<<<<<< HEAD
-  const senderId = typeof textData.sender === 'object' ? textData.sender.userId : textData.sender;
-  const receiverId = typeof textData.receiver === 'object' ? textData.receiver.userId : textData.receiver;
-
-  if (!senderId || !receiverId) {
-    throw new AppError('Both sender and receiver are required', 400);
-  }
-=======
   const senderId = typeof textData.sender === 'object' && textData.sender !== null
     ? textData.sender.userId
     : textData.sender;
@@ -53,7 +45,6 @@ export const createText = async (textData) => {
   if (!sender.matchedUsers?.includes(receiver.id) || !receiver.matchedUsers?.includes(sender.id)) {
     throw new AppError('Messages can only be sent between matched users', 403);
   }
->>>>>>> main
 
   const dateStr = textData.date || new Date().toISOString().split('T')[0];
 
@@ -138,8 +129,4 @@ export const getTextsByUser = async (senderId) => {
   }
 
   return textsStore.filter((t) => t.sender === senderId || t.receiver === senderId);
-<<<<<<< HEAD
 };
-=======
-};
->>>>>>> main
