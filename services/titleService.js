@@ -5,10 +5,7 @@ import { getDbStatus } from '../config/database.js';
 import { AppError } from '../utils/validators.js';
 
 const titlesStore = [...mockTitles];
-<<<<<<< HEAD
-=======
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
->>>>>>> main
 
 /**
  * Retrieves all titles, optionally filtered by genre/category.
@@ -17,11 +14,7 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  */
 export const getAllTitles = async (genre) => {
   if (getDbStatus()) {
-<<<<<<< HEAD
-    const filter = genre ? { genre: new RegExp(`^${genre}$`, 'i') } : {};
-=======
     const filter = genre ? { genre: new RegExp(`^${escapeRegex(genre)}$`, 'i') } : {};
->>>>>>> main
     return await Title.find(filter).lean();
   }
   if (genre) {
@@ -63,19 +56,11 @@ export const searchTitles = async (query, genre) => {
   if (getDbStatus()) {
     const mongoQuery = {
       $or: [
-<<<<<<< HEAD
-        { title: { $regex: q, $options: 'i' } },
-        { description: { $regex: q, $options: 'i' } }
-      ]
-    };
-    if (genre) mongoQuery.genre = new RegExp(`^${genre}$`, 'i');
-=======
         { title: { $regex: escapeRegex(q), $options: 'i' } },
         { description: { $regex: escapeRegex(q), $options: 'i' } }
       ]
     };
     if (genre) mongoQuery.genre = new RegExp(`^${escapeRegex(genre)}$`, 'i');
->>>>>>> main
     return await Title.find(mongoQuery).lean();
   }
 
@@ -107,11 +92,7 @@ export const addTitleToFavorites = async (titleId, userId = 1) => {
     return { userId: user.id, favoriteMovies: user.favoriteMovies };
   }
 
-<<<<<<< HEAD
-  const user = mockUsers.find((u) => u.id === userId) || mockUsers[0];
-=======
   const user = mockUsers.find((u) => u.id === userId);
->>>>>>> main
   if (!user) throw new AppError('User not found', 404);
   if (user.favoriteMovies.includes(titleId)) {
     throw new AppError('This title is already in your favorite list', 400);
@@ -137,11 +118,7 @@ export const removeTitleFromFavorites = async (titleId, userId = 1) => {
     return { userId: user.id, favoriteMovies: user.favoriteMovies };
   }
 
-<<<<<<< HEAD
-  const user = mockUsers.find((u) => u.id === userId) || mockUsers[0];
-=======
   const user = mockUsers.find((u) => u.id === userId);
->>>>>>> main
   if (!user) throw new AppError('User not found', 404);
   user.favoriteMovies = user.favoriteMovies.filter((id) => id !== titleId);
   return { userId: user.id, favoriteMovies: user.favoriteMovies };
