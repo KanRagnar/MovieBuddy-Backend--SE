@@ -4,16 +4,6 @@ import reviewRoutes from './reviewRoutes.js';
 import userRoutes from './userRoutes.js';
 import textRoutes from './textRoutes.js';
 import { sendSuccess } from '../utils/responses.js';
-<<<<<<< HEAD
-
-const router = Router();
-
-/**
- * Health check endpoint
- */
-router.get('/health', (req, res) => {
-  return sendSuccess(res, 200, { status: 'UP', timestamp: new Date().toISOString() }, 'MovieBuddy API is running');
-=======
 import { sendError } from '../utils/responses.js';
 import { getDbStatus } from '../config/database.js';
 
@@ -30,7 +20,6 @@ router.get('/ready', (req, res) => {
   }
   const mode = getDbStatus() ? 'mongodb' : 'mock';
   return sendSuccess(res, 200, { status: 'READY', mode }, 'MovieBuddy API is ready');
->>>>>>> main
 });
 
 router.use('/title', titleRoutes);
