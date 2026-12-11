@@ -11,15 +11,15 @@ let unauthenticatedClient;
 
 test.before(async () => {
   ({ server, client, authenticate, unauthenticatedClient } = await createAuthenticatedTestClient(app));
-});
+}); // Start the server and create an authenticated test client before running tests
 
 test.after.always(async () => {
   if (server) {
     await new Promise((resolve) => server.close(resolve));
   }
-});
+});// Close the server after all tests have run
 
-it('GET /user returns list without exposing password', async (t) => {
+it('GET /user returns list without exposing password', async (t) => {// Test that GET /user returns a list of users without exposing password fields
   const res = await client.get('user');
 
   t.is(res.statusCode, 200);

@@ -9,11 +9,11 @@ let client;
 let authenticate;
 let unauthenticatedClient;
 
-test.before(async () => {
+test.before(async () => { // Start the server and create an authenticated test client before running tests
   ({ server, client, authenticate, unauthenticatedClient } = await createAuthenticatedTestClient(app));
 });
 
-test.after.always(async () => {
+test.after.always(async () => {// Close the server after all tests have run
   if (server) await new Promise((resolve) => server.close(resolve));
 });
 
