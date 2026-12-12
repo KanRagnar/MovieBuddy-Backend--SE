@@ -19,7 +19,8 @@ test.after.always(async () => {
   }
 });// Close the server after all tests have run
 
-it('GET /user returns list without exposing password', async (t) => {// Test that GET /user returns a list of users without exposing password fields
+//happy path:  list of users--> 200
+it('GET /user returns list without exposing password', async (t) => {
   const res = await client.get('user');
 
   t.is(res.statusCode, 200);
@@ -30,31 +31,37 @@ it('GET /user returns list without exposing password', async (t) => {// Test tha
   t.is(res.body.data[0].passwordHash, undefined);
 });
 
+//unhappy path:  unauthenticated access --> 401
 it('rejects unauthenticated, forged, and cross-user account access', async (t) => {
   const noToken = await unauthenticatedClient.get('user');
   t.is(noToken.statusCode, 401);
 
+//unhappy path:  spoofed userId header--> 401
   const spoofedUser = await unauthenticatedClient.get('user', {
     headers: { 'x-user-id': '1' }
   });
   t.is(spoofedUser.statusCode, 401);
 
+  //unhappy path:  forged token --> 401
   const forgedToken = await unauthenticatedClient.get('user', {
     headers: { authorization: 'Bearer not-a-real-token' }
   });
   t.is(forgedToken.statusCode, 401);
 
+  //unhappy path:  cross-user access --> 403
   const forbiddenUpdate = await client.put('user/3', {
     json: { name: 'Unauthorized Update' }
   });
   t.is(forbiddenUpdate.statusCode, 403);
 
+//unhappy path:  legacy login endpoint --> 401
   const legacyLogin = await unauthenticatedClient.get('user/login', {
     searchParams: { username: 'sampleuser', password: 'samplepassword' }
   });
   t.is(legacyLogin.statusCode, 401);
 });
 
+//happy path:  hide profile and verify it is not visible to others
 it('does not disclose hidden profiles to other users', async (t) => {
   const user3 = await authenticate('nikos_m', 'nikos-pass-123');
   const hideProfile = await user3.client.put('user/3', {
@@ -72,46 +79,52 @@ it('does not disclose hidden profiles to other users', async (t) => {
   });
   t.is(restoreProfile.statusCode, 200);
 });
-
+//unhappy path:  invalid userId format --> 400
 it('GET /user/:userId returns user or 400/404', async (t) => {
   const okRes = await client.get('user/1');
   t.is(okRes.statusCode, 200);
   t.is(okRes.body.data.id, 1);
 
+  //unhappy path:  non-existent userId --> 404
   const notFoundRes = await client.get('user/9999');
   t.is(notFoundRes.statusCode, 404);
 
+//unhappy path:  invalid userId format --> 400
   const badIdRes = await client.get('user/abc');
   t.is(badIdRes.statusCode, 400);
 });
-
+//unhappy path:  invalid userId format --> 400
 it('POST /user/login and POST /user/logout cover success, 400, and revoked sessions', async (t) => {
   const missingCreds = await client.post('user/login', { json: {} });
   t.is(missingCreds.statusCode, 400);
 
+  //unhappy path:  wrong credentials --> 401
   const wrongCreds = await client.post('user/login', {
     json: { username: 'sampleuser', password: 'wrongpassword' }
   });
   t.is(wrongCreds.statusCode, 401);
 
+  //happy path:  correct credentials --> 200
   const okLogin = await client.post('user/login', {
     json: { username: 'sampleuser', password: 'samplepassword' }
   });
   t.is(okLogin.statusCode, 200);
   t.truthy(okLogin.body.data.token);
 
+  //happy path:  logout and verify token is revoked
   const logout = await client.post('user/logout', {
     headers: { authorization: `Bearer ${okLogin.body.data.token}` }
   });
   t.is(logout.statusCode, 200);
   t.deepEqual(logout.body.data, { loggedOut: true });
 
+  // unhappy path:  revoked token --> 401
   const revokedToken = await client.get('user', {
     headers: { authorization: `Bearer ${okLogin.body.data.token}` }
   });
   t.is(revokedToken.statusCode, 401);
 });
-
+// unhappy path:  invalid userId format --> 400
 it('POST /user creates user with defaults or full payload, rejects invalid or duplicate userId', async (t) => {
   const invalidAge = await client.post('user', {
     json: { userId: 'minor_user', name: 'Minor', age: 16, password: 'minor-password' }

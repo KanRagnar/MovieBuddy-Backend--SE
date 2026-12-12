@@ -18,7 +18,7 @@ test.after.always(async () => {// Close the server after all tests have run
     await new Promise((resolve) => server.close(resolve));
   }
 });
-//happy path: test/review.test.js, list of reviews
+//happy path:  list of reviews--> 200
 it('GET /review returns reviews list', async (t) => { // Test that GET /review returns a list of reviews
   const res = await client.get('review');
   t.is(res.statusCode, 200);
@@ -26,18 +26,18 @@ it('GET /review returns reviews list', async (t) => { // Test that GET /review r
   t.true(Array.isArray(res.body.data));
 });
 
-//unhappy path: test/review.test.js, invalid reviewId 
+//unhappy path:  invalid reviewId -->400
 it('GET /review/:reviewId validates id and handles 404 for missing review', async (t) => {// Test that GET /review/:reviewId validates the reviewId and handles missing reviews
   const badIdRes = await client.get('review/invalid-id');// Invalid reviewId format-> 400
   t.is(badIdRes.statusCode, 400); 
 
-//unhappy path: test/review.test.js 
+//unhappy path:  non-existent reviewId --> 404
   const missingRes = await client.get('review/999999'); // valid review but Non-existent reviewId -> 404
   t.is(missingRes.statusCode, 404);
 });
 
 //
-it('POST /title/:titleId/Review validates payload and creates a review', async (t) => {
+it('POST, PUT /title/:titleId/Review validates payload and creates a review', async (t) => {
   //unhappy path invalid titleId -> 400
   const badTitleId = await client.post('title/abc/Review', {
     json: { comment: 'Great movie', rate: 8 }
@@ -56,7 +56,16 @@ it('POST /title/:titleId/Review validates payload and creates a review', async (
   });
   t.is(longComment.statusCode, 400);
 
-  //unhappy path: Rate εκτός του 1..10 -> 400
+  //unhappy path: Rate  > 10 -> 400
+  const overRate = await client.post('title/1/Review', {
+    json: { comment: 'Solid watch', rate: 11 }
+  });
+ //unhappy path: Rate  = 0-> 400
+  const underRate = await client.post('title/1/Review', {
+    json: { comment: 'Solid watch', rate: 0 }
+  });
+  t.is(underRate.statusCode, 400);
+
   const badRate = await client.post('title/1/Review', {
     json: { comment: 'Solid watch', rate: 11 }
   });
@@ -84,26 +93,71 @@ it('POST /title/:titleId/Review validates payload and creates a review', async (
   });
   t.is(updated.statusCode, 200);
   t.is(updated.body.data.comment, 'Updated my review');
-
-  const deleted = await client.delete(`review/${reviewId}`);
-  t.is(deleted.statusCode, 200);
 });
 
-// Unhappy path update and delete review tests invalid reviewId -> 400
-it('PUT /review/:reviewId and DELETE /review/:reviewId handle valid and invalid/missing cases', async (t) => {
+
+it('PUT /review/:reviewId handle valid and invalid/missing cases', async (t) => {
  
-  const badUpdateId = await client.put('review/abc', {
+  //Unhappy path: update on non-valid reviewId -> 400
+  const non_valid_UpdateId = await client.put('review/abc', {
     json: { comment: 'Updated comment', rate: 7 }
   });
-  t.is(badUpdateId.statusCode, 400);
+  t.is(non_valid_UpdateId.statusCode, 400);
+  
+  //Unhappy path:update with empty comment--> 400
+  const empty_comment  = await client.put ('review/1', {
+    json: { comment: '', rate: 7 }
+  });
+  t.is(empty_comment.statusCode, 400);
 
-  // update and delete review tests
-  const missingUpdate = await client.put('review/999999', {
+  // Unhappy path: update on non-existent review id -> 404
+  const missing_Updateid = await client.put('review/999999', {
     json: { comment: 'Updated comment', rate: 7 }
   });
-  t.is(missingUpdate.statusCode, 404);
+  t.is(missing_Updateid.statusCode, 404);
+  
+  //Unhappy path:update with comment over 80 characters --> 400
+  const long_comment = await client.put('review/1',{
+    json: { comment: 'a'.repeat(81), rate: 7 
+    }});
+  t.is(long_comment.statusCode, 400); 
+  
+  //Unhappy path : update with rate > 10 --> 400
+  const over_rate = await client.put('review/1', {
+    json: { comment: 'Updated comment', rate: 11 }
+  });
+  t.is(over_rate.statusCode, 400);
+  
+  //Unhappy path: update with rate < 1 --> 400
+  const under_rate = await client.put('review/1', {
+    json: { comment: 'Updated comment', rate: 0 }
+  });
+  t.is(under_rate.statusCode, 400);
 
-  // Διαγραφή ανύπαρκτης κριτικής -> 404
+});
+
+
+it('DELETE /review/:reviewId handle valid and invalid/missing cases', async (t) => {
+ // Unhappy path: Delete non-existent review -> 404
   const missingDelete = await client.delete('review/999999');
   t.is(missingDelete.statusCode, 404);
+  
+  //Unhappy path:Delete with non-valid reviewId -> 400
+  const non_valid_DeleteId = await client.delete('review/abc');
+  t.is(non_valid_DeleteId.statusCode, 400); 
+
+  //Unhappy path: Delete another user's review -> 403
+  const created = await client.post('title/1/Review', {
+    json: { comment: 'Review to be deleted', rate: 7, userId: 2 }
+  });
+  const reviewId = created.body.data.id;
+  const otherUser = await authenticate('eleni_k', 'eleni-pass-123');
+  const forbiddenDelete = await otherUser.client.delete(`review/${reviewId}`);
+  t.is(forbiddenDelete.statusCode, 403);
+
+  //happy path: Delete own review -> 200
+  const deleted = await client.delete(`review/${reviewId}`);
+  t.is(deleted.statusCode, 200);
+
 });
+
