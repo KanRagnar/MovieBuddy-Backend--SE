@@ -44,6 +44,13 @@ it('requires authentication and attributes new messages to the authenticated sen
   const forbidden = await unrelatedUser.client.get(`text/${created.body.data.id}`);
   t.is(forbidden.statusCode, 403);
 
+//unhappy path: message is over 200000 characters --> 400
+  const longMessage = await client.post('text', {
+    json: { sender: 'eleni_k', receiver: 'sampleuser', script: 'a'.repeat(200001) }
+  });
+  t.is(longMessage.statusCode, 400);
+  
+
 //happy path: verify that the message is accessible through the nested route for the recipient
   const nestedMessages = await client.get('user/sampleuser/text');
   t.is(nestedMessages.statusCode, 200);

@@ -118,13 +118,13 @@ it('POST /user/login and POST /user/logout cover success, 400, and revoked sessi
   t.is(logout.statusCode, 200);
   t.deepEqual(logout.body.data, { loggedOut: true });
 
-  //unhappy path:  revoked token --> 401
+  // unhappy path:  revoked token --> 401
   const revokedToken = await client.get('user', {
     headers: { authorization: `Bearer ${okLogin.body.data.token}` }
   });
   t.is(revokedToken.statusCode, 401);
 });
-//unhappy path:  invalid userId format --> 400
+// unhappy path:  invalid userId format --> 400
 it('POST /user creates user with defaults or full payload, rejects invalid or duplicate userId', async (t) => {
   const invalidAge = await client.post('user', {
     json: { userId: 'minor_user', name: 'Minor', age: 16, password: 'minor-password' }

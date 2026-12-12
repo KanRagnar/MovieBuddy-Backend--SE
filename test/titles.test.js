@@ -18,6 +18,7 @@ test.after.always(async () => {
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
 //happy path:  list of titles--> 200
 it('GET /title returns list of titles', async (t) => {
   const res = await client.get('title');
@@ -27,6 +28,12 @@ it('GET /title returns list of titles', async (t) => {
   t.true(Array.isArray(res.body.data));
   t.true(res.body.data.length > 0);
 });
+//unhappy path:  invalid titleId format --> 400
+it('GET /title/:titleId handles invalid titleId format', async (t) => {
+  const badIdRes = await client.get('title/invalid-id');
+  t.is(badIdRes.statusCode, 400);
+});
+
 //happy path:  search for titles by query and handle empty/missing query
 it('GET /title/search filters titles by query and handles empty/missing query', async (t) => {
   const searchRes = await client.get('title/search', {
@@ -47,6 +54,7 @@ it('GET /title/search filters titles by query and handles empty/missing query', 
   t.is(literalRegexRes.statusCode, 200);
   t.deepEqual(literalRegexRes.body.data, []);
 });
+
 //happy path:  get a title by valid id
 it('GET /title/:titleId returns title for valid id and 400/404 otherwise', async (t) => {
   const okRes = await client.get('title/1');
