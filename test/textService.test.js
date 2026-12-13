@@ -74,3 +74,27 @@ it('deletes a text and returns not found for a missing ID', async (t) => {
   });
   t.is(missingDeleteError.statusCode, 404);
 });
+
+it('rejects creation of a text with empty script', async (t) => {
+  const emptyScriptError = await t.throwsAsync(
+    createText({ sender: 'sampleuser', receiver: 'eleni_k', script: '   ' }),
+    { message: 'Message script must contain 1 to 2000 characters' }
+  );
+  t.is(emptyScriptError.statusCode, 400);
+});
+
+it('Message to non-existing user should throw an error', async (t) => {
+  const missingUser = 'non-existing-user-999';
+  let nonExistingUserError = await t.throwsAsync(
+    createText({ sender: missingUser, receiver: 'sampleuser', script: 'Hello' }),
+    { message: `User '${missingUser}' not found` } 
+  );
+
+  t.is(nonExistingUserError.statusCode, 404);
+  nonExistingUserError = await t.throwsAsync(
+    createText({ sender: 'sampleuser', receiver: missingUser, script: 'Hello' }),
+    { message: `User '${missingUser}' not found` } 
+  );
+
+  t.is(nonExistingUserError.statusCode, 404);
+});
