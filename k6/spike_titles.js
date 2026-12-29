@@ -1,7 +1,7 @@
 import { checkListEndpoint } from './list_endpoints.js';
 
-const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
-
+//const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+const baseUrl = ('http://127.0.0.1:3000').replace(/\/$/, '');
 export const options = {
   scenarios: {// This test simulates a spike load of requests to the /title endpoint.
     spike_titles: {
@@ -13,8 +13,8 @@ export const options = {
         { duration: '20s', target: Number(__ENV.SPIKE_A_VUS || 15) },// hold the target number of VUs for 20 seconds
         { duration: '10s', target: 1 },
          */
-          { duration: '10s', target: Number(__ENV.SPIKE_A_VUS || 15) },// ramp up to the target number of VUs over 10 seconds
-        { duration: '20s', target: Number(__ENV.SPIKE_A_VUS || 15) },// hold the target number of VUs for 20 seconds
+          { duration: '10s', target: Number(15) },// ramp up to the target number of VUs over 10 seconds
+        { duration: '20s', target: Number(15) },// hold the target number of VUs for 20 seconds
         { duration: '10s', target: 1 },
       ],
     },
