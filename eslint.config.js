@@ -16,7 +16,8 @@ export default [
         process: 'readonly',
         setImmediate: 'readonly',
         setTimeout: 'readonly',
-        clearTimeout: 'readonly'
+        clearTimeout: 'readonly',
+          __ENV: 'readonly',
       }
     },
     rules: {
