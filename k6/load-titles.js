@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
-const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+const baseUrl = ('http://127.0.0.1:3000').replace(/\/$/, '');
 
 export const options = {
   stages: [
