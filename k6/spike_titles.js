@@ -9,13 +9,16 @@ export const options = {
       startVUs: 1,
       stages: [
         /*
-        { duration: '10s', target: Number(__ENV.SPIKE_A_VUS || 15) },// ramp up to the target number of VUs over 10 seconds
-        { duration: '20s', target: Number(__ENV.SPIKE_A_VUS || 15) },// hold the target number of VUs for 20 seconds
+        { duration: '15s', target: Number(__ENV.SPIKE_A_VUS || 15) },// ramp up to the target number of VUs over 10 seconds
+        { duration: '25s', target: Number(__ENV.SPIKE_A_VUS || 15) },// hold the target number of VUs for 20 seconds
         { duration: '10s', target: 1 },
          */
-          { duration: '10s', target: Number(15) },// ramp up to the target number of VUs over 10 seconds
-        { duration: '20s', target: Number(15) },// hold the target number of VUs for 20 seconds
-        { duration: '10s', target: 1 },
+        { duration: '30s', target: 2 },   // Baseline
+        { duration: '1s', target: 50 },   // Sudden spike
+        { duration: '1m', target: 50 },   // Sustain spike
+        { duration: '1s', target: 2 },    // Sudden drop
+        { duration: '30s', target: 2 },   // Recovery
+        { duration: '5s', target: 0 },    // Stop
       ],
     },
   },
