@@ -1,6 +1,7 @@
 import { checkListEndpoint } from './list_endpoints.js';
 
-const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+//const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+const baseUrl = ('http://127.0.0.1:3000').replace(/\/$/, '');
 // This test simulates a constant load of requests to the /review endpoint for 1 minute for 100 VUs.
 //
 export const options = {
