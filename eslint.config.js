@@ -17,7 +17,6 @@ export default [
         setImmediate: 'readonly',
         setTimeout: 'readonly',
         clearTimeout: 'readonly',
-          __ENV: 'readonly',
       }
     },
     rules: {
