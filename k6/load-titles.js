@@ -1,8 +1,8 @@
 import { checkListEndpoint } from './list_endpoints.js';
 
-const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+//const baseUrl = (__ENV.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
 // This test simulates a constant load of requests to the /title endpoint for 1 minute.
-
+const baseUrl = ('http://127.0.0.1:3000').replace(/\/$/, '');
 export const options = { // This test simulates a constant load of requests to the /title endpoint for 1 minute.
   scenarios: {
     load_titles: {
