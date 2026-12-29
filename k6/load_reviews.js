@@ -7,7 +7,8 @@ export const options = {
   scenarios: {
     load_reviews: {
       executor: 'constant-vus',
-      vus: Number(__ENV.LOAD_B_VUS || 5),
+     // vus: Number(__ENV.LOAD_B_VUS || 5),
+      vus: Number(5),
       duration: '1m',
     },
   },

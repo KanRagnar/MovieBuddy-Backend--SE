@@ -7,7 +7,8 @@ export const options = { // This test simulates a constant load of requests to t
   scenarios: {
     load_titles: {
       executor: 'constant-vus',
-      vus: Number(__ENV.LOAD_TEST_VUS || 5),
+     // vus: Number(__ENV.LOAD_TEST_VUS || 5),
+      vus: Number(5),
       duration: '1m',
     },
   },
