@@ -8,8 +8,13 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 1,
       stages: [
+        /*
         { duration: '10s', target: Number(__ENV.SPIKE_B_VUS || 15) },// ramp up to the target number of VUs over 10 seconds
         { duration: '20s', target: Number(__ENV.SPIKE_B_VUS || 15) },// hold the target number of VUs for 20 seconds
+        { duration: '10s', target: 1 },
+         */
+        { duration: '10s', target: Number(15) },// ramp up to the target number of VUs over 10 seconds
+        { duration: '20s', target: Number(15) },// hold the target number of VUs for 20 seconds
         { duration: '10s', target: 1 },
       ],
     },
