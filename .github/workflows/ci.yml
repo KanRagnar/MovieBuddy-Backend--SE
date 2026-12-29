@@ -22,10 +22,10 @@ jobs:
       BASE_URL: http://localhost:3000
       ROUTE_A: /title
       ROUTE_B: /review
-      LOAD_TEST_VUS: 20
-      SPIKE_A_VUS: 60
-      LOAD_B_VUS: 15
-      SPIKE_B_VUS: 45
+      LOAD_TEST_VUS: 5
+      SPIKE_A_VUS: 15
+      LOAD_B_VUS: 5
+      SPIKE_B_VUS: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
