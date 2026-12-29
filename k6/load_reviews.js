@@ -10,7 +10,11 @@ export const options = {
       executor: 'constant-vus',
      // vus: Number(__ENV.LOAD_B_VUS || 5),
       vus: Number(5),
-      duration: '1m',
+      //duration: '1m',
+      duration: '3m', target: 10 ,
+      duration: '5m', target: 10 ,
+      duration: '10m', target: 37 ,
+      duration: '3m', target: 0 ,
     },
   },
   thresholds: {
