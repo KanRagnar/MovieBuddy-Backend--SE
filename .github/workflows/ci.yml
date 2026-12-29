@@ -15,3 +15,73 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+  k6-dynamic-testing:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: http://localhost:3000
+      ROUTE_A: /title
+      ROUTE_B: /review
+      LOAD_TEST_VUS: 20
+      SPIKE_A_VUS: 60
+      LOAD_B_VUS: 15
+      SPIKE_B_VUS: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start Backend API
+        run: |
+          nohup npm run start > backend.log 2>&1 &
+          echo $! > backend.pid
+
+      - name: Wait for /health
+        # Poll health endpoint until the backend is ready.
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf "${BASE_URL}/health" > /dev/null; then
+              echo "Backend is UP."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat backend.log
+          exit 1
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run k6 Load & Spike Tests
+        # Execute all 4 required scenarios (2 load + 2 spike across 2 routes).
+        run: |
+          mkdir -p k6-results
+          k6 run --summary-export=k6-results/load-titles.json k6/load-titles.js
+          k6 run --summary-export=k6-results/spike-titles.json k6/spike-titles.js
+          k6 run --summary-export=k6-results/load-reviews.json k6/load-reviews.js
+          k6 run --summary-export=k6-results/spike-reviews.json k6/spike-reviews.js
+
+      - name: Upload k6 results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-results
+          path: |
+            k6-results/*.json
+            backend.log
+
+      - name: Stop Backend API
+        # Always tear down the background server process.
+        if: always()
+        run: |
+          if [ -f backend.pid ]; then
+            kill "$(cat backend.pid)" || true
+          fi 
